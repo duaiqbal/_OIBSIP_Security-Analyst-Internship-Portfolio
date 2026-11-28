@@ -1,0 +1,3 @@
+<!-- SAMPLE DATA: hand-made, not real scan output -->
+<nmaprun scanner="nmap" args="sample">
+</nmaprun>

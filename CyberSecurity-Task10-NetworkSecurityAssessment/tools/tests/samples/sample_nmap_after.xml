@@ -1,0 +1,12 @@
+<!-- SAMPLE DATA: hand-made, not real scan output -->
+<nmaprun>
+  <host>
+    <address addr="192.168.56.20" addrtype="ipv4"/>
+    <ports>
+      <port protocol="tcp" portid="22"><state state="open"/><service name="ssh"/></port>
+      <port protocol="tcp" portid="80"><state state="filtered"/><service name="http"/></port>
+      <port protocol="tcp" portid="443"><state state="open"/><service name="https"/></port>
+      <port protocol="tcp" portid="3306"><state state="filtered"/><service name="mysql"/></port>
+    </ports>
+  </host>
+</nmaprun>

@@ -1,0 +1,36 @@
+<!-- SAMPLE DATA: hand-made, not real scan output -->
+<nmaprun scanner="nmap" args="sample">
+  <host>
+    <address addr="192.168.56.20" addrtype="ipv4"/>
+    <ports>
+      <port protocol="tcp" portid="80">
+        <state state="open"/>
+        <service name="http" product="sample-httpd" version="0.0"/>
+      </port>
+      <port protocol="tcp" portid="22">
+        <state state="open"/>
+        <service name="ssh" product="sample-sshd" version="0.0"/>
+      </port>
+      <port protocol="tcp" portid="3306">
+        <state state="filtered"/>
+        <service name="mysql"/>
+      </port>
+    </ports>
+  </host>
+  <host>
+    <address addr="192.168.56.10" addrtype="ipv4"/>
+    <ports>
+      <port protocol="tcp" portid="8080">
+        <state state="open"/>
+      </port>
+      <port protocol="tcp" portid="21">
+        <state state="closed"/>
+        <service name="ftp"/>
+      </port>
+      <port protocol="udp" portid="53">
+        <state state="open"/>
+        <service name="domain" product="sample-dns" version="0.0"/>
+      </port>
+    </ports>
+  </host>
+</nmaprun>
