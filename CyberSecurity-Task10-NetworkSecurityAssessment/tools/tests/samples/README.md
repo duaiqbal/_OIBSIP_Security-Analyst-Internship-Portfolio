@@ -10,4 +10,4 @@ The files exist only to test `tools/build_register.py`.
 
 ## Nikto samples
 
-The Nikto samples (`sample_nikto_*.csv`) use the placeholder width of `NIKTO_COLUMNS` (1 column) until open item OI-A is resolved. Once the real Nikto CSV header and `nikto -Version` output are supplied, `NIKTO_COLUMNS` is set from them and these samples are regenerated at the real width, still with hand-made values.
+The Nikto samples (`sample_nikto_*.csv`) use the placeholder width of `NIKTO_COLUMNS` (1 column) until the real Nikto CSV header is confirmed. Once the real Nikto CSV header and `nikto -Version` output are supplied, `NIKTO_COLUMNS` is set from them and these samples are regenerated at the real width, still with hand-made values.

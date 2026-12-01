@@ -86,7 +86,7 @@ Fill in `rationale` and `remediation` at the same time, then update `status`. Th
 
 ## Nikto column placeholder
 
-`NIKTO_COLUMNS` in `build_register.py` is set to `("PENDING_OI_A",)`. This is a placeholder until a real Nikto CSV header is confirmed (open item OI-A). Until then, Nikto findings use `Pending` as the asset, and the Nikto sample files in `tests/samples/` have one column and must be regenerated once the real header is known.
+`NIKTO_COLUMNS` in `build_register.py` is set to `("PENDING",)`. This is a placeholder until the real Nikto CSV header is confirmed. Until then, Nikto findings use `Pending` as the asset, and the Nikto sample files in `tests/samples/` have one column and must be regenerated once the real header is known.
 
 ## Tests
 

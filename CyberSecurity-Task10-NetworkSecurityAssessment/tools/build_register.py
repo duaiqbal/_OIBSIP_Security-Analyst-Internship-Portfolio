@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass, fields
 
 LOG = logging.getLogger("build_register")
 
-NIKTO_COLUMNS = ("PENDING_OI_A",)  # placeholder until OI-A (D2)
+NIKTO_COLUMNS = ("PENDING",)  # placeholder: set from a real Nikto CSV header
 LEVELS = ("Low", "Medium", "High")
 SEVERITY_ORDER = ("Info", "Low", "Medium", "High", "Critical")
 # Row table: all 9 values visible, no formula to get wrong.

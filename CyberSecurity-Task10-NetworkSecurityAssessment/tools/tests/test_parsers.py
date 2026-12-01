@@ -10,9 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import build_register as br  # noqa: E402
 
 
-# Feature: oibsip-security-assessment, Property 9: Parser output is sorted
 class TestNmapParser(unittest.TestCase):
-    def test_property_9_nmap_sorted(self):
+    def test_nmap_sorted(self):
         """parse_nmap_xml returns records sorted by (host, port, proto)."""
         records = br.parse_nmap_xml(str(SAMPLES / "sample_nmap_normal.xml"))
         self.assertTrue(records)
@@ -23,7 +22,7 @@ class TestNmapParser(unittest.TestCase):
                 self.assertIsInstance(r["port"], int)
 
     def test_nmap_no_service_fields_empty(self):
-        """Port without <service> element yields empty service/product/version."""
+        """Port without <service> yields empty service/product/version."""
         records = br.parse_nmap_xml(str(SAMPLES / "sample_nmap_normal.xml"))
         # tcp/8080 on 192.168.56.10 has no <service> element
         match = [r for r in records
@@ -80,7 +79,7 @@ class TestNiktoParser(unittest.TestCase):
         """Normal CSV returns 3 rows (blank lines excluded), raw strings."""
         rows = br.parse_nikto_csv(str(SAMPLES / "sample_nikto_normal.csv"))
         self.assertEqual(len(rows), 3)
-        values = [row["PENDING_OI_A"] for row in rows]
+        values = [row[br.NIKTO_COLUMNS[0]] for row in rows]
         self.assertEqual(values, [
             "sample result one",
             "sample result two",
@@ -93,7 +92,7 @@ class TestNiktoParser(unittest.TestCase):
         self.assertEqual(result, [])
 
     def test_nikto_badcols_raises(self):
-        """Row with wrong column count raises ValueError containing 'line 2'."""
+        """Row with wrong column count raises ValueError naming 'line 2'."""
         path = str(SAMPLES / "sample_nikto_badcols.csv")
         with self.assertRaises(ValueError) as ctx:
             br.parse_nikto_csv(path)

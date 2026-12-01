@@ -16,9 +16,8 @@ SAMPLES = Path(__file__).parent / "samples"
 
 
 class TestSeverity(unittest.TestCase):
-    # Feature: oibsip-security-assessment, Property 1: Risk matrix is total and matches the table  # noqa: E501
-    def test_property_1_matrix_total_and_matches_table(self):
-        """**Validates: Requirements 3.1, 3.2, 3.3, 3.5**"""
+    def test_matrix_matches_table(self):
+        """All 9 likelihood/impact pairs return the matrix value."""
         expected = iter(
             "Info Low Medium Low Medium High Medium High Critical".split())
         for likelihood in LEVELS:
@@ -27,9 +26,8 @@ class TestSeverity(unittest.TestCase):
                     self.assertEqual(
                         br.severity(likelihood, impact), next(expected))
 
-    # Feature: oibsip-security-assessment, Property 2: Risk matrix is monotonic
-    def test_property_2_matrix_monotonic(self):
-        """**Validates: Requirements 3.6**"""
+    def test_matrix_is_monotonic(self):
+        """Raising likelihood or impact never lowers severity."""
         def rank(likelihood, impact):
             return br.SEVERITY_ORDER.index(br.severity(likelihood, impact))
         for i, likelihood in enumerate(LEVELS):
@@ -43,7 +41,6 @@ class TestSeverity(unittest.TestCase):
                         self.assertGreaterEqual(
                             rank(likelihood, LEVELS[j + 1]), base)
 
-    # Feature: oibsip-security-assessment, Req 3.4: invalid levels
     def test_invalid_levels(self):
         """Assert ValueError for bad likelihood or impact values."""
         bad_values = ("low", "", "Critical")
@@ -59,9 +56,8 @@ class TestSeverity(unittest.TestCase):
 
 
 class TestRegister(unittest.TestCase):
-    # Feature: oibsip-security-assessment, Property 4: CSV round trip
-    def test_property_4_csv_round_trip(self):
-        """**Validates: Requirements 5.1, 5.3, 5.4**"""
+    def test_csv_round_trip(self):
+        """Writing then reading the CSV returns the same findings."""
         width = len(br.FINDING_FIELDS)
         tricky = br.Finding(*(f'v{i}, "q" | a\nb' for i in range(width)))
         plain = br.Finding(*(f"p{i}" for i in range(width)))
@@ -79,9 +75,8 @@ class TestRegister(unittest.TestCase):
                 self.assertEqual(
                     rows, [dataclasses.asdict(f) for f in findings])
 
-    # Feature: oibsip-security-assessment, Property 5: Markdown table has one line per Finding  # noqa: E501
-    def test_property_5_markdown_one_line_per_finding(self):
-        """**Validates: Requirements 5.2, 5.3**"""
+    def test_markdown_one_line_per_finding(self):
+        """The Markdown table has a header, a rule and one line per finding."""
         width = len(br.FINDING_FIELDS)
         tricky = br.Finding(*(f'v{i} | pipe\nnewline' for i in range(width)))
         for findings, n in (([], 0), ([tricky], 1)):
@@ -104,13 +99,12 @@ class TestRegister(unittest.TestCase):
                         and (idx == 0 or line[idx - 1] != "\\"))
                     self.assertEqual(unescaped, expected_pipes)
 
-    # Feature: oibsip-security-assessment, Property 3: Register partition
-    def test_property_3_register_partition(self):
-        """**Validates: Requirements 4.1, 4.2, 4.4, 4.5, 4.6**"""
+    def test_register_partition(self):
+        """Open ports plus Nikto rows become sorted, unrated findings."""
         ports = br.parse_nmap_xml(str(SAMPLES / "sample_nmap_normal.xml"))
         nikto_rows = [
-            {"PENDING_OI_A": "sample b"},
-            {"PENDING_OI_A": "sample a"},
+            {br.NIKTO_COLUMNS[0]: "sample b"},
+            {br.NIKTO_COLUMNS[0]: "sample a"},
         ]
         findings = br.build_register(
             ports, nikto_rows, "nmap.xml", "nikto.csv")
@@ -128,11 +122,10 @@ class TestRegister(unittest.TestCase):
                 self.assertEqual(f.remediation, "")
                 self.assertEqual(f.status, br.REVIEW_STATUS)
 
-    # Feature: oibsip-security-assessment, Req 4.3: id format
     def test_id_format(self):
         """Assert NMAP-* and NIKTO-* id prefixes appear in results."""
         ports = br.parse_nmap_xml(str(SAMPLES / "sample_nmap_normal.xml"))
-        nikto_rows = [{"PENDING_OI_A": "one result"}]
+        nikto_rows = [{br.NIKTO_COLUMNS[0]: "one result"}]
         findings = br.build_register(
             ports, nikto_rows, "nmap.xml", "nikto.csv")
         ids = [f.id for f in findings]
@@ -148,18 +141,16 @@ class TestDiff(unittest.TestCase):
         self.after = br.parse_nmap_xml(
             str(SAMPLES / "sample_nmap_after.xml"))
 
-    # Feature: oibsip-security-assessment, Property 6: Diff identity
-    def test_property_6_diff_identity(self):
-        """**Validates: Requirements 6.5**"""
+    def test_diff_identity(self):
+        """Diffing a scan with itself shows no state changes."""
         entries = br.diff_scans(self.before, self.before)
         self.assertTrue(entries)
         for entry in entries:
             with self.subTest(entry=entry):
                 self.assertEqual(entry["before_state"], entry["after_state"])
 
-    # Feature: oibsip-security-assessment, Property 7: Diff swap symmetry
-    def test_property_7_diff_swap_symmetry(self):
-        """**Validates: Requirements 6.2, 6.6**"""
+    def test_diff_swap_symmetry(self):
+        """Swapping before and after swaps the before/after states."""
         forward = br.diff_scans(self.before, self.after)
         backward = br.diff_scans(self.after, self.before)
         self.assertTrue(forward)
@@ -167,9 +158,8 @@ class TestDiff(unittest.TestCase):
                         after_state=e["before_state"]) for e in forward]
         self.assertEqual(backward, swapped)
 
-    # Feature: oibsip-security-assessment, Property 8: Diff keys are the sorted union  # noqa: E501
-    def test_property_8_diff_keys_sorted_union(self):
-        """**Validates: Requirements 6.1, 6.3, 6.7**"""
+    def test_diff_keys_sorted_union(self):
+        """Diff entries are the sorted union of keys from both scans."""
         def keys(records):
             return {(r["host"], r["port"], r["proto"]) for r in records}
         old, new = keys(self.before), keys(self.after)
@@ -183,9 +173,8 @@ class TestDiff(unittest.TestCase):
                 self.assertEqual(entry["after_state"] == br.NOT_SCANNED,
                                  key not in new)
 
-    # Feature: oibsip-security-assessment, Req 6.4: duplicate key
     def test_duplicate_key(self):
-        """Assert ValueError with key in message for duplicate (host,port,proto)."""  # noqa: E501
+        """Duplicate (host, port, proto) raises ValueError naming the key."""
         records = [
             {"host": "10.0.0.1", "port": 80, "proto": "tcp",
              "state": "open"},
@@ -199,7 +188,6 @@ class TestDiff(unittest.TestCase):
 
 
 class TestCLI(unittest.TestCase):
-    # Feature: oibsip-security-assessment, Req 7.4-7.5: CLI exit codes
     def test_missing_nmap_returns_1(self):
         """Non-existent Nmap file causes main() to return 1."""
         rc = br.main([
