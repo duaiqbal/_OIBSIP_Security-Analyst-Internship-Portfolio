@@ -11,10 +11,13 @@ Scripts and tooling from a security analyst internship: a UFW firewall configura
 
 ## Contents
 
-| Folder | What it holds |
-| --- | --- |
-| [CyberSecurity-Task2-UFWFirewall](CyberSecurity-Task2-UFWFirewall/) | `ufw_configuration.sh`: dry run by default; `sudo ./ufw_configuration.sh --apply` applies the rules |
-| [CyberSecurity-Task10-NetworkSecurityAssessment/tools](CyberSecurity-Task10-NetworkSecurityAssessment/tools/) | `build_register.py`: findings register from Nmap/Nikto output and a pre/post-UFW port diff. See [tools/README.md](CyberSecurity-Task10-NetworkSecurityAssessment/tools/README.md) |
+| Task | Title | Folder | Description |
+| --- | --- | --- | --- |
+| 1 | Nmap Network Scan | [CyberSecurity-Task1-NmapNetworkScan](CyberSecurity-Task1-NmapNetworkScan/) | Host discovery, port, service and OS scans of the target VM |
+| 2 | UFW Firewall | [CyberSecurity-Task2-UFWFirewall](CyberSecurity-Task2-UFWFirewall/) | `ufw_configuration.sh`: dry run by default; `sudo ./ufw_configuration.sh --apply` applies the rules |
+| 7 | Nikto Web Scan | [CyberSecurity-Task7-NiktoWebScan](CyberSecurity-Task7-NiktoWebScan/) | Nikto scan of the web server, with verified and rated findings |
+| 8 | Wireshark Traffic Analysis | [CyberSecurity-Task8-WiresharkTrafficAnalysis](CyberSecurity-Task8-WiresharkTrafficAnalysis/) | Packet capture and analysis of HTTP, DNS, ARP and the TCP handshake |
+| 10 | Network Security Assessment | [CyberSecurity-Task10-NetworkSecurityAssessment](CyberSecurity-Task10-NetworkSecurityAssessment/) | Assess, harden and re-assess the lab. `build_register.py` in [tools/](CyberSecurity-Task10-NetworkSecurityAssessment/tools/) builds the findings register and a pre/post-UFW port diff. See [tools/README.md](CyberSecurity-Task10-NetworkSecurityAssessment/tools/README.md) |
 
 ## Running the tests
 
