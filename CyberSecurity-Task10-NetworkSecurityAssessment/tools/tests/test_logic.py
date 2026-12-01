@@ -43,6 +43,20 @@ class TestSeverity(unittest.TestCase):
                         self.assertGreaterEqual(
                             rank(likelihood, LEVELS[j + 1]), base)
 
+    # Feature: oibsip-security-assessment, Req 3.4: invalid levels
+    def test_invalid_levels(self):
+        """Assert ValueError for bad likelihood or impact values."""
+        bad_values = ("low", "", "Critical")
+        for bad in bad_values:
+            with self.subTest(field="likelihood", value=bad):
+                with self.assertRaises(ValueError) as ctx:
+                    br.severity(bad, "Low")
+                self.assertIn(bad, str(ctx.exception))
+            with self.subTest(field="impact", value=bad):
+                with self.assertRaises(ValueError) as ctx:
+                    br.severity("Low", bad)
+                self.assertIn(bad, str(ctx.exception))
+
 
 class TestRegister(unittest.TestCase):
     # Feature: oibsip-security-assessment, Property 4: CSV round trip
@@ -64,6 +78,67 @@ class TestRegister(unittest.TestCase):
                                      br.FINDING_FIELDS)
                 self.assertEqual(
                     rows, [dataclasses.asdict(f) for f in findings])
+
+    # Feature: oibsip-security-assessment, Property 5: Markdown table has one line per Finding  # noqa: E501
+    def test_property_5_markdown_one_line_per_finding(self):
+        """**Validates: Requirements 5.2, 5.3**"""
+        width = len(br.FINDING_FIELDS)
+        tricky = br.Finding(*(f'v{i} | pipe\nnewline' for i in range(width)))
+        for findings, n in (([], 0), ([tricky], 1)):
+            with self.subTest(n=n), \
+                    tempfile.TemporaryDirectory() as tmp:
+                out_md = os.path.join(tmp, "r.md")
+                br.write_register(findings, os.path.join(tmp, "r.csv"),
+                                  out_md)
+                with open(out_md, encoding="utf-8") as handle:
+                    text = handle.read()
+                # strip trailing newline added by md_table
+                lines = text.rstrip("\n").split("\n")
+                self.assertEqual(len(lines), 2 + n)
+                expected_pipes = width + 1
+                for line in lines:
+                    # count unescaped pipes (not preceded by backslash)
+                    unescaped = sum(
+                        1 for idx, ch in enumerate(line)
+                        if ch == "|"
+                        and (idx == 0 or line[idx - 1] != "\\"))
+                    self.assertEqual(unescaped, expected_pipes)
+
+    # Feature: oibsip-security-assessment, Property 3: Register partition
+    def test_property_3_register_partition(self):
+        """**Validates: Requirements 4.1, 4.2, 4.4, 4.5, 4.6**"""
+        ports = br.parse_nmap_xml(str(SAMPLES / "sample_nmap_normal.xml"))
+        nikto_rows = [
+            {"PENDING_OI_A": "sample b"},
+            {"PENDING_OI_A": "sample a"},
+        ]
+        findings = br.build_register(
+            ports, nikto_rows, "nmap.xml", "nikto.csv")
+        open_count = sum(1 for r in ports if r["state"] == "open")
+        self.assertEqual(len(findings), open_count + 2)
+        for i in range(len(findings) - 1):
+            with self.subTest(i=i):
+                self.assertLessEqual(findings[i].id, findings[i + 1].id)
+        for f in findings:
+            with self.subTest(id=f.id):
+                self.assertEqual(f.severity, br.PENDING)
+                self.assertEqual(f.likelihood, br.PENDING)
+                self.assertEqual(f.impact, br.PENDING)
+                self.assertEqual(f.rationale, "")
+                self.assertEqual(f.remediation, "")
+                self.assertEqual(f.status, br.REVIEW_STATUS)
+
+    # Feature: oibsip-security-assessment, Req 4.3: id format
+    def test_id_format(self):
+        """Assert NMAP-* and NIKTO-* id prefixes appear in results."""
+        ports = br.parse_nmap_xml(str(SAMPLES / "sample_nmap_normal.xml"))
+        nikto_rows = [{"PENDING_OI_A": "one result"}]
+        findings = br.build_register(
+            ports, nikto_rows, "nmap.xml", "nikto.csv")
+        ids = [f.id for f in findings]
+        self.assertTrue(
+            any(fid.startswith("NMAP-192.168.56.") for fid in ids))
+        self.assertTrue(any(fid == "NIKTO-1" for fid in ids))
 
 
 class TestDiff(unittest.TestCase):
@@ -107,6 +182,46 @@ class TestDiff(unittest.TestCase):
                                  key not in old)
                 self.assertEqual(entry["after_state"] == br.NOT_SCANNED,
                                  key not in new)
+
+    # Feature: oibsip-security-assessment, Req 6.4: duplicate key
+    def test_duplicate_key(self):
+        """Assert ValueError with key in message for duplicate (host,port,proto)."""  # noqa: E501
+        records = [
+            {"host": "10.0.0.1", "port": 80, "proto": "tcp",
+             "state": "open"},
+            {"host": "10.0.0.1", "port": 80, "proto": "tcp",
+             "state": "filtered"},
+        ]
+        with self.assertRaises(ValueError) as ctx:
+            br.diff_scans(records, [])
+        key_str = str(("10.0.0.1", 80, "tcp"))
+        self.assertIn(key_str, str(ctx.exception))
+
+
+class TestCLI(unittest.TestCase):
+    # Feature: oibsip-security-assessment, Req 7.4-7.5: CLI exit codes
+    def test_missing_nmap_returns_1(self):
+        """Non-existent Nmap file causes main() to return 1."""
+        rc = br.main([
+            "register",
+            "--nmap", "nonexistent.xml",
+            "--nikto", "x.csv",
+            "--out-csv", "x.csv",
+            "--out-md", "x.md",
+        ])
+        self.assertEqual(rc, 1)
+
+    def test_valid_diff_returns_0(self):
+        """Valid diff command with real sample files returns 0."""
+        with tempfile.TemporaryDirectory() as tmp:
+            out_md = os.path.join(tmp, "diff.md")
+            rc = br.main([
+                "diff",
+                "--before", str(SAMPLES / "sample_nmap_before.xml"),
+                "--after", str(SAMPLES / "sample_nmap_after.xml"),
+                "--out-md", out_md,
+            ])
+        self.assertEqual(rc, 0)
 
 
 if __name__ == "__main__":
